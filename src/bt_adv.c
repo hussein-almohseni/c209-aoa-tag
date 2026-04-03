@@ -49,9 +49,8 @@ LOG_MODULE_REGISTER(bt_adv_aoa, LOG_LEVEL_DBG);
 static struct bt_le_adv_param param =
     // Below intervals are a tradeoff between power consumption and the time
     // it takes for the scanner to start tracking this tag. Set it accordingly.
-    BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_EXT_ADV | BT_LE_ADV_OPT_USE_NAME |
-                             BT_LE_ADV_OPT_DISABLE_CHAN_37 | BT_LE_ADV_OPT_DISABLE_CHAN_38 |
-                             BT_LE_ADV_OPT_USE_IDENTITY,
+    BT_LE_ADV_PARAM_INIT(BT_LE_ADV_OPT_EXT_ADV |
+                             BT_LE_ADV_OPT_USE_NAME,
                          CONFIG_EXT_ADV_INT_MS_MIN / 0.625,
                          CONFIG_EXT_ADV_INT_MS_MAX / 0.625,
                          NULL);
