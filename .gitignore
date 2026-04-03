@@ -1,4 +1,5 @@
 build
+nrfutil.exe
 .vscode
 build*
 backup

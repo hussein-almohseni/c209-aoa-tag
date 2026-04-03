@@ -41,16 +41,16 @@
 
 LOG_MODULE_REGISTER(app, CONFIG_APPLICATION_MODULE_LOG_LEVEL);
 
-#define BLINK_STACKSIZE         1024
-#define BLINK_PRIORITY          7
-#define LED_BLINK_INTERVAL_MS   150
-#define LOOP_SLEEP_INTERVAL     5000
+#define BLINK_STACKSIZE 1024
+#define BLINK_PRIORITY 7
+#define LED_BLINK_INTERVAL_MS 150
+#define LOOP_SLEEP_INTERVAL 5000
 
 // In order to avoid accidental collisions between tags we restart adv. every now and then.
 // Comment out to disable this.
-#define ADV_RESTART_INTERVAL    (10 * 60 * 1000) // 10 min
+#define ADV_RESTART_INTERVAL (10 * 60 * 1000) // 10 min
 
-static void btReadyCb(int err);
+static void __attribute__((unused)) btReadyCb(int err);
 static void onButtonPressCb(buttonPressType_t type);
 static void setTxPower(uint8_t handleType, uint16_t handle, int8_t txPwrLvl);
 static void blink(void);
@@ -61,7 +61,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason);
 static void nus_send_data(char *data);
 static void bt_receive_cb(struct bt_conn *conn, const uint8_t *const data, uint16_t len);
 BT_CONN_CB_DEFINE(conn_callbacks) = {
-    .connected    = connected,
+    .connected = connected,
     .disconnected = disconnected,
 };
 static struct bt_conn *currentConn;
@@ -73,7 +73,7 @@ static struct bt_nus_cb nus_cb = {
 #endif
 
 static bool isAdvRunning = true;
-static uint16_t advIntervals[] = {50, 100, 250, 1000};
+static uint16_t advIntervals[] = {8, 10, 15, 20};
 static uint8_t advIntervalIndex = 0;
 static char *pDefaultGroupNamespace = "NINA-B4TAG";
 
@@ -101,11 +101,15 @@ void main(void)
     sensorsInit();
 
     // Only swap public address. It's done like this in u-connect.
-    if (addr.type == BT_ADDR_LE_PUBLIC) {
-        for (uint8_t i = 0; i < EDDYSTONE_INSTANCE_ID_LEN; i++) {
+    if (addr.type == BT_ADDR_LE_PUBLIC)
+    {
+        for (uint8_t i = 0; i < EDDYSTONE_INSTANCE_ID_LEN; i++)
+        {
             uuid[i] = addr.a.val[(EDDYSTONE_INSTANCE_ID_LEN - 1) - i];
         }
-    } else {
+    }
+    else
+    {
         memcpy(uuid, addr.a.val, MAC_ADDR_LEN);
     }
     LOG_HEXDUMP_INF(uuid, EDDYSTONE_INSTANCE_ID_LEN, "InstanceId (MAC)");
@@ -123,7 +127,8 @@ void main(void)
 
 #if defined(CONFIG_BT_NUS)
     int err = bt_nus_init(&nus_cb);
-    if (err) {
+    if (err)
+    {
         LOG_ERR("Failed to initialize UART service (err: %d)", err);
         return;
     }
@@ -146,9 +151,11 @@ static void blink(void)
     int32_t sensorData[NUM_SENSOR_DATA];
 #endif
 
-    while (1) {
+    while (1)
+    {
 #ifdef CONFIG_PERIODIC_LED_BLINK
-        if (isAdvRunning) {
+        if (isAdvRunning)
+        {
             ledsSetState(LED_BLUE, 1);
             k_sleep(K_MSEC(10));
             ledsSetState(LED_BLUE, 0);
@@ -156,8 +163,10 @@ static void blink(void)
 #endif
 #ifdef ADV_RESTART_INTERVAL
         currentTime = k_uptime_get();
-        if (currentTime - lastAdvRestartMs >= ADV_RESTART_INTERVAL) {
-            if (isAdvRunning) {
+        if (currentTime - lastAdvRestartMs >= ADV_RESTART_INTERVAL)
+        {
+            if (isAdvRunning)
+            {
                 randDelayMs = (uint8_t)(sys_rand32_get() & 0xFF);
                 LOG_INF("Restarting per. adv. to avoid collisions. Delay: %d", randDelayMs);
                 btAdvStop();
@@ -168,8 +177,10 @@ static void blink(void)
         }
 #endif
 #ifdef CONFIG_SEND_SENSOR_DATA_IN_PER_ADV_DATA
-        if (isAdvRunning) {
-            if (sensorsGetBme280Data(&temp, &press, &humidity)) {
+        if (isAdvRunning)
+        {
+            if (sensorsGetBme280Data(&temp, &press, &humidity))
+            {
                 sensorData[0] = temp.val1;
                 sensorData[1] = temp.val2;
                 sensorData[2] = press.val1;
@@ -187,8 +198,7 @@ static void blink(void)
     }
 }
 
-
-static void btReadyCb(int err)
+static void __attribute__((unused)) btReadyCb(int err)
 {
     int8_t txPower = 0;
     __ASSERT(err == 0, "Bluetooth init failed (err %d)", err);
@@ -208,7 +218,8 @@ static void onButtonPressCb(buttonPressType_t type)
 {
     LOG_INF("Pressed, type: %d", type);
 
-    if (type == BUTTONS_SHORT_PRESS) {
+    if (type == BUTTONS_SHORT_PRESS)
+    {
         // If stopped, then restart if adv. interval was changed
         isAdvRunning = true;
         advIntervalIndex = (advIntervalIndex + 1) % ARRAY_SIZE(advIntervals);
@@ -218,19 +229,25 @@ static void onButtonPressCb(buttonPressType_t type)
 
         // Blink advertising interval index times
         ledsSetState(LED_BLUE, 1);
-        for (int i = 0; i < advIntervalIndex + 1; i++) {
+        for (int i = 0; i < advIntervalIndex + 1; i++)
+        {
             k_sleep(K_MSEC(LED_BLINK_INTERVAL_MS));
             ledsSetState(LED_BLUE, 0);
             k_sleep(K_MSEC(LED_BLINK_INTERVAL_MS));
             ledsSetState(LED_BLUE, 1);
         }
         ledsSetState(LED_BLUE, 0);
-    } else {
+    }
+    else
+    {
         isAdvRunning = !isAdvRunning;
-        if (isAdvRunning) {
+        if (isAdvRunning)
+        {
             LOG_INF("Adv started");
             btAdvStart();
-        } else {
+        }
+        else
+        {
             LOG_INF("Adv stopped");
             btAdvStop();
         }
@@ -254,10 +271,12 @@ static void setTxPower(uint8_t handleType, uint16_t handle, int8_t txPwrLvl)
 
     err = bt_hci_cmd_send_sync(BT_HCI_OP_VS_WRITE_TX_POWER_LEVEL,
                                buf, &rsp);
-    if (err) {
-        uint8_t reason = rsp ?
-                         ((struct bt_hci_rp_vs_write_tx_power_level *)
-                          rsp->data)->status : 0;
+    if (err)
+    {
+        uint8_t reason = rsp ? ((struct bt_hci_rp_vs_write_tx_power_level *)
+                                    rsp->data)
+                                   ->status
+                             : 0;
         LOG_ERR("Set Tx power err: %d reason 0x%02x", err, reason);
         return;
     }
@@ -273,7 +292,8 @@ static void connected(struct bt_conn *conn, uint8_t err)
 {
     char addr[BT_ADDR_LE_STR_LEN];
 
-    if (err) {
+    if (err)
+    {
         LOG_ERR("Connection failed (err %u)", err);
         return;
     }
@@ -292,7 +312,8 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 
     LOG_INF("Disconnected: %s (reason %u)", addr, reason);
 
-    if (currentConn) {
+    if (currentConn)
+    {
         bt_conn_unref(currentConn);
     }
 }
@@ -300,7 +321,8 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
 static void nus_send_data(char *data)
 {
     int err = bt_nus_send(currentConn, (uint8_t *)data, strlen(data));
-    if (err) {
+    if (err)
+    {
         LOG_WRN("Failed to send data over BLE connection, err: %d", err);
     }
 }
