@@ -1,6 +1,6 @@
 build
 nrfutil.exe
 .vscode
-build*
+build
 backup
 *.pyc
